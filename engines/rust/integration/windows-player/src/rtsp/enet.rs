@@ -250,8 +250,12 @@ mod tests {
                 let packet = legacy_packet(number, 8, if legacy_gcm { 2 } else { 0 }, picture);
                 video.send_to(&packet, viewer).unwrap();
                 number += 1;
-                if matches!(control.service().unwrap().map(Event::no_ref), Some(EventNoRef::Disconnect { peer: id, .. }) if id == enet)
-                {
+                let disconnected = match control.service() {
+                    Ok(event) => matches!(event.map(Event::no_ref), Some(EventNoRef::Disconnect { peer: id, .. }) if id == enet),
+                    Err(error) if is_transient_udp_error(&error) => false,
+                    Err(error) => panic!("legacy control service failed: {error}"),
+                };
+                if disconnected {
                     break;
                 }
                 assert!(
@@ -531,8 +535,11 @@ mod tests {
     fn event(host: &mut Host<UdpSocket>) -> EventNoRef {
         let deadline = Instant::now() + Duration::from_secs(3);
         loop {
-            if let Some(event) = host.service().unwrap() {
-                return event.no_ref();
+            match host.service() {
+                Ok(Some(event)) => return event.no_ref(),
+                Ok(None) => {}
+                Err(error) if is_transient_udp_error(&error) => {}
+                Err(error) => panic!("Legacy test peer service failed: {error}"),
             }
             assert!(
                 Instant::now() < deadline,
