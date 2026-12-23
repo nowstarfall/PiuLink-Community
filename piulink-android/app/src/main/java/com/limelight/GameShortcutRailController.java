@@ -53,6 +53,8 @@ final class GameShortcutRailController {
             btn.setFocusable(true);
             boolean isActive = !item.isShortcut() && (
                     (com.limelight.piulink.StreamRightDockConfig.FN_GAME_LOOK.equals(item.action) && game.gameLookMode)
+                            || (com.limelight.piulink.StreamRightDockConfig.FN_STATS.equals(item.action)
+                            && game.hudMode != Game.HUD_MODE_OFF)
                             || (com.limelight.piulink.StreamRightDockConfig.FN_VIRTUAL_WASD.equals(item.action)
                             && game.virtualKeyOverlay != null && game.virtualKeyOverlay.isEnabled())
                             || (com.limelight.piulink.StreamRightDockConfig.FN_EDIT_CONTROLS.equals(item.action)
